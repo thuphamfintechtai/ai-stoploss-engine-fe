@@ -468,9 +468,9 @@ export const AiMonitorPanel: React.FC<Props> = ({ portfolioId, openPositions, on
   return (
     <div className="space-y-4 animate-fade-in">
       {/* ── InfoCard ── */}
-      <InfoCard title="Dynamic Stop Loss hoạt động thế nào?" variant="info" defaultOpen={false}>
-        <p>Thay vì đặt <FinancialTooltip term="Stop Loss" /> cố định, hệ thống tự động điều chỉnh SL theo biến động thị trường hiện tại.</p>
-        <p className="mt-1 text-text-muted text-[11px]">Khi thị trường biến động mạnh, SL mở rộng để tránh bị quét. Khi ổn định, SL thu hẹp để bảo vệ lợi nhuận.</p>
+      <InfoCard title="Stop Loss được theo dõi thế nào?" variant="info" defaultOpen={false}>
+        <p>Với vị thế thật, <FinancialTooltip term="Stop Loss" /> giữ đúng số bạn đặt. App không tự dời và không tự bán.</p>
+        <p className="mt-1 text-text-muted text-[11px]">Khi giá gần chạm hoặc đã chạm Stop Loss, app gửi cảnh báo để bạn tự xử lý trên công ty chứng khoán.</p>
       </InfoCard>
 
       {/* ── Header ── */}

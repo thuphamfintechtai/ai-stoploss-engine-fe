@@ -14,6 +14,7 @@ import {
   canSubmitOrder, ORDER_TYPE_INFO, validateLOPrice,
   type Exchange, type OrderTypeCode,
 } from '../utils/vnStockRules';
+import { resolveOrderStops } from '../utils/orderStops';
 
 const TIMEFRAMES = ['1m', '1h', '1d', '1w', '1M'];
 
@@ -480,6 +481,15 @@ export const TradingTerminal: React.FC<Props> = ({
     setSelectedPositionId(null);
   }, [orderSymbol]);
 
+  // Giá SL/TP thật sẽ lưu vào vị thế (cũng là số hiện ở hộp xác nhận)
+  const orderStops = entryPoints != null && entryPoints > 0
+    ? resolveOrderStops({
+        entryVnd: Math.round(entryPoints * 1000), quantity: effectiveQty, exchange: currExch,
+        stopType, stopPrice, stopPercent, stopMaxLossVnd,
+        takeProfitType, takeProfitPrice, takeProfitPercent, takeProfitRR,
+      })
+    : null;
+
   const handleSubmitOrder = async () => {
     if (!portfolioId) { setOrderMsg({ type: 'err', text: 'Chưa có portfolio.' }); return; }
     if (!orderSymbol) { setOrderMsg({ type: 'err', text: 'Chưa chọn mã CK.' }); return; }
@@ -490,29 +500,12 @@ export const TradingTerminal: React.FC<Props> = ({
       setOrderMsg({ type: 'err', text: 'Nhập giá vào hợp lệ cho lệnh LO.' }); return;
     }
 
-    const entryVnd = entryPoints != null ? Math.round(entryPoints * 1000) : 0;
-
-    // Validate Stop Loss direction (client-side, BE cũng validate)
-    if (stopType === 'FIXED') {
-      const sl = parseFloat(stopPrice);
-      if (isNaN(sl) || sl <= 0) { setOrderMsg({ type: 'err', text: 'Nhập giá dừng lỗ hợp lệ.' }); return; }
-      const slVnd = Math.round(sl * 1000);
-      if (entryVnd > 0 && slVnd >= entryVnd) {
-        setOrderMsg({ type: 'err', text: `Dừng lỗ (${sl.toFixed(2)}) phải thấp hơn giá vào (${entryPoints!.toFixed(2)}) khi MUA.` }); return;
-      }
-    }
-    if (takeProfitType === 'FIXED') {
-      const tp = parseFloat(takeProfitPrice);
-      if (!isNaN(tp) && tp > 0 && entryVnd > 0 && Math.round(tp * 1000) <= entryVnd) {
-        setOrderMsg({ type: 'err', text: `Chốt lời (${tp.toFixed(2)}) phải cao hơn giá vào (${entryPoints!.toFixed(2)}) khi MUA.` }); return;
-      }
-    }
-
     // Xây dựng body cho real-order API
     const filledPriceVnd = entryPoints != null ? Math.round(entryPoints * 1000) : 0;
     if (filledPriceVnd <= 0) {
       setOrderMsg({ type: 'err', text: 'Giá vào lệnh không hợp lệ.' }); return;
     }
+    if (orderStops?.error) { setOrderMsg({ type: 'err', text: orderStops.error }); return; }
 
     const realOrderBody: import('../services/api').CreateRealOrderRequest = {
       symbol:       orderSymbol.trim(),
@@ -521,9 +514,11 @@ export const TradingTerminal: React.FC<Props> = ({
       quantity:     effectiveQty,
       filled_price: filledPriceVnd,
       filled_date:  new Date().toISOString(),
+      stop_loss:    orderStops?.stopLossVnd ?? undefined,
+      take_profit:  orderStops?.takeProfitVnd ?? undefined,
     };
 
-    // Stop Loss / Take Profit ghi vào notes (SL/TP sẽ set sau trên position)
+    // Ghi chú giữ lại cách người dùng nhập SL/TP (%, lỗ tối đa, R:R)
     const noteParts: string[] = [];
     if (stopType === 'FIXED' && stopPrice) noteParts.push(`SL: ${stopPrice}`);
     else if (stopType === 'PERCENT' && stopPercent) noteParts.push(`SL: ${stopPercent}%`);
@@ -1612,8 +1607,9 @@ export const TradingTerminal: React.FC<Props> = ({
                   <span className="font-mono font-bold text-positive">{formatNumberVI(Math.round(entryPoints * 1000 * effectiveQty))} ₫</span>
                 </div>
               )}
-              {stopType === 'FIXED' && stopPrice && <div className="flex justify-between border-t border-border-subtle pt-1.5"><span className="text-text-dim">Cắt lỗ</span><span className="font-mono text-negative">{stopPrice}</span></div>}
-              {takeProfitType === 'FIXED' && takeProfitPrice && <div className="flex justify-between"><span className="text-text-dim">Chốt lời</span><span className="font-mono text-positive">{takeProfitPrice}</span></div>}
+              {orderStops?.stopLossVnd != null && <div className="flex justify-between border-t border-border-subtle pt-1.5"><span className="text-text-dim">Cắt lỗ</span><span className="font-mono text-negative">{(orderStops.stopLossVnd / 1000).toFixed(2)}</span></div>}
+              {orderStops?.takeProfitVnd != null && <div className="flex justify-between"><span className="text-text-dim">Chốt lời</span><span className="font-mono text-positive">{(orderStops.takeProfitVnd / 1000).toFixed(2)}</span></div>}
+              {orderStops?.error && <div className="text-negative border-t border-border-subtle pt-1.5">{orderStops.error}</div>}
             </div>
             <div className="flex gap-2">
               <button onClick={() => setShowConfirmOrder(false)} className="flex-1 h-10 rounded-lg border border-border-standard text-[10px] font-semibold text-text-dim hover:text-text-muted transition-colors">Hủy</button>
