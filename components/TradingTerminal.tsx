@@ -84,7 +84,7 @@ export const TradingTerminal: React.FC<Props> = ({
   const [showOrderModal, setShowOrderModal] = useState(false);
 
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [showLeftPanel, setShowLeftPanel] = useState(true);
+  const [showLeftPanel, setShowLeftPanel] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   const [inWatchlist, setInWatchlist] = useState(false);
   const [watchlistLoading, setWatchlistLoading] = useState(false);
   const [searchStocks, setSearchStocks] = useState('');
@@ -584,15 +584,15 @@ export const TradingTerminal: React.FC<Props> = ({
   };
 
   return (
-    <div className="flex flex-col w-full h-full" style={{ background: 'var(--color-background)' }}>
+    <div className="flex flex-col w-full h-full overflow-y-auto lg:overflow-visible pb-[calc(56px+env(safe-area-inset-bottom,0px))] lg:pb-0" style={{ background: 'var(--color-background)' }}>
 
       {/* ── TOP BAR ── */}
       <div
-        className="flex items-center gap-0 px-0 shrink-0 border-b border-border-standard"
-        style={{ height: 44, background: 'var(--color-panel-secondary)' }}
+        className="flex flex-wrap lg:flex-nowrap items-center gap-0 px-0 shrink-0 border-b border-border-standard lg:h-[44px]"
+        style={{ background: 'var(--color-panel-secondary)' }}
       >
         {/* Symbol search */}
-        <div className="flex items-center gap-2 border-r border-border-standard px-3 h-full w-44 shrink-0">
+        <div className="flex items-center gap-2 border-r border-border-standard px-3 h-12 flex-1 min-w-0 lg:h-full lg:w-44 lg:flex-none">
           <svg className="w-3 h-3 text-text-dim shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
@@ -606,12 +606,12 @@ export const TradingTerminal: React.FC<Props> = ({
         </div>
 
         {/* Timeframe buttons */}
-        <div className="flex items-center border-r border-border-standard h-full px-2 gap-0.5 shrink-0">
+        <div className="flex items-center order-6 w-full h-11 border-t lg:order-none lg:w-auto lg:h-full lg:border-t-0 lg:border-r border-border-standard px-2 gap-0.5 shrink-0">
           {TIMEFRAMES.map((tf) => (
             <button
               key={tf}
               onClick={() => handleTimeframeChange(tf)}
-              className={`px-2.5 h-7 rounded text-[10px] font-bold tracking-wide transition-colors ${
+              className={`flex-1 lg:flex-none px-2.5 h-9 lg:h-7 rounded text-[12px] lg:text-[10px] font-bold tracking-wide transition-colors ${
                 timeframe === tf
                   ? 'text-accent bg-accent/15'
                   : 'text-text-dim hover:text-text-main hover:bg-panel-hover'
@@ -623,7 +623,7 @@ export const TradingTerminal: React.FC<Props> = ({
         </div>
 
         {/* Symbol info */}
-        <div className="flex items-center gap-5 px-4 flex-1 min-w-0">
+        <div className="flex items-center order-5 w-full h-10 border-t border-border-standard gap-3 px-3 lg:order-none lg:w-auto lg:h-auto lg:border-t-0 lg:gap-5 lg:px-4 lg:flex-1 min-w-0">
           <div className="flex items-baseline gap-2">
             <span className="text-[12px] font-bold text-text-main font-mono tracking-wide">{symbol}</span>
             {detail.companyName && (
@@ -653,12 +653,13 @@ export const TradingTerminal: React.FC<Props> = ({
         </div>
 
         {/* Add to Watchlist btn */}
-        <div className="flex items-center border-l border-border-standard h-full px-3 shrink-0">
+        <div className="flex items-center lg:border-l border-border-standard h-12 px-1.5 lg:h-full lg:px-3 shrink-0">
           <button
             onClick={toggleWatchlist}
             disabled={watchlistLoading}
             title={inWatchlist ? 'Xóa khỏi danh sách theo dõi' : 'Thêm vào danh sách theo dõi'}
-            className={`flex items-center gap-1.5 px-2.5 h-7 rounded text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+            aria-label={inWatchlist ? 'Xóa khỏi danh sách theo dõi' : 'Thêm vào danh sách theo dõi'}
+            className={`flex items-center gap-1.5 px-2.5 h-9 lg:h-7 rounded text-[11px] font-semibold transition-colors disabled:opacity-50 ${
               inWatchlist
                 ? 'text-warning bg-warning/15 hover:bg-warning/25'
                 : 'text-text-dim hover:text-accent hover:bg-accent/10'
@@ -676,10 +677,10 @@ export const TradingTerminal: React.FC<Props> = ({
         </div>
 
         {/* GHI NHẬN MUA button */}
-        <div className="flex items-center border-l border-border-standard h-full px-3 gap-2 shrink-0">
+        <div className="flex items-center lg:border-l border-border-standard h-12 px-1.5 lg:h-full lg:px-3 gap-2 shrink-0">
           <button
             onClick={() => setShowOrderModal(true)}
-            className="flex items-center gap-1.5 px-3 h-7 rounded text-[11px] font-black tracking-wide transition-all active:scale-95 bg-positive text-white hover:brightness-110"
+            className="flex items-center gap-1.5 px-3 h-9 lg:h-7 rounded text-[11px] font-black tracking-wide transition-all active:scale-95 bg-positive text-white hover:brightness-110"
             style={{ boxShadow: '0 0 12px color-mix(in srgb, var(--color-positive) 30%, transparent)' }}
           >
             <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -690,10 +691,12 @@ export const TradingTerminal: React.FC<Props> = ({
         </div>
 
         {/* Toggle panel btn */}
-        <div className="flex items-center border-l border-border-standard h-full px-3 shrink-0">
+        <div className="flex items-center lg:border-l border-border-standard h-12 px-1.5 lg:h-full lg:px-3 shrink-0">
           <button
             onClick={() => setShowLeftPanel(!showLeftPanel)}
-            className={`p-1.5 rounded transition-colors ${showLeftPanel ? 'text-accent bg-accent/10' : 'text-text-dim hover:text-text-main hover:bg-panel-hover'}`}
+            aria-label="Ẩn/hiện danh sách mã"
+            aria-expanded={showLeftPanel}
+            className={`p-2.5 lg:p-1.5 rounded transition-colors ${showLeftPanel ? 'text-accent bg-accent/10' : 'text-text-dim hover:text-text-main hover:bg-panel-hover'}`}
             title="Ẩn/hiện danh sách mã"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -704,13 +707,13 @@ export const TradingTerminal: React.FC<Props> = ({
       </div>
 
       {/* ── MAIN BODY ── */}
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      <div className="flex flex-col shrink-0 lg:flex-row lg:flex-1 lg:shrink lg:min-h-0 lg:overflow-hidden">
 
         {/* LEFT: Symbol list */}
         {showLeftPanel && (
           <div
-            className="flex flex-col border-r border-border-standard shrink-0"
-            style={{ width: 195, background: 'var(--color-panel-secondary)' }}
+            className="flex flex-col w-full h-[50vh] border-b lg:w-[195px] lg:h-auto lg:border-b-0 lg:border-r border-border-standard shrink-0"
+            style={{ background: 'var(--color-panel-secondary)' }}
           >
             {/* Market category selector */}
             <div className="shrink-0 border-b border-border-standard px-2 py-1.5" style={{ background: 'var(--color-background)' }}>
@@ -778,7 +781,11 @@ export const TradingTerminal: React.FC<Props> = ({
                       return (
                         <tr
                           key={s.symbol}
-                          onClick={() => handleSymbolSelect(s.symbol, s.exchange ?? '')}
+                          onClick={() => {
+                            handleSymbolSelect(s.symbol, s.exchange ?? '');
+                            // Màn hẹp: chọn mã xong thì đóng danh sách để thấy lại biểu đồ
+                            if (!window.matchMedia('(min-width: 1024px)').matches) setShowLeftPanel(false);
+                          }}
                           className={`cursor-pointer transition-colors border-b border-border-subtle/30 ${isActive ? 'bg-accent/10' : 'hover:bg-panel-hover'}`}
                         >
                           <td className={`px-2 py-1 text-[11px] font-bold ${isActive ? 'text-accent' : 'text-text-main'}`}>{s.symbol}</td>
@@ -799,7 +806,7 @@ export const TradingTerminal: React.FC<Props> = ({
         )}
 
         {/* CENTER: Chart */}
-        <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+        <div className="flex flex-col h-[50vh] min-h-[280px] shrink-0 lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink min-w-0 overflow-hidden">
           <div className="flex-1 min-h-0">
             <CandlestickChart data={chartData} loading={loadingChart} bgColor="#080D1A" />
           </div>
@@ -807,8 +814,8 @@ export const TradingTerminal: React.FC<Props> = ({
 
         {/* RIGHT: Matching / Order book / Valuation / Order Entry */}
         <div
-          className="flex flex-col border-l border-border-standard shrink-0"
-          style={{ width: 290, background: 'var(--color-panel-secondary)' }}
+          className="flex flex-col w-full border-t lg:w-[290px] lg:border-t-0 lg:border-l border-border-standard shrink-0"
+          style={{ background: 'var(--color-panel-secondary)' }}
         >
           {/* Tabs */}
           <div className="flex border-b border-border-standard shrink-0">
@@ -818,7 +825,7 @@ export const TradingTerminal: React.FC<Props> = ({
                 <button
                   key={tab}
                   onClick={() => setSidebarTab(tab)}
-                  className={`flex-1 py-2.5 text-[10px] font-semibold tracking-wide transition-colors relative ${
+                  className={`flex-1 py-3.5 lg:py-2.5 text-[12px] lg:text-[10px] font-semibold tracking-wide transition-colors relative ${
                     sidebarTab === tab
                       ? 'text-accent'
                       : 'text-text-dim hover:text-text-muted'
@@ -963,18 +970,20 @@ export const TradingTerminal: React.FC<Props> = ({
       {/* ĐẶT LỆNH MODAL */}
       {showOrderModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center"
+          className="fixed inset-0 z-50 flex items-center justify-center px-3 pt-3 pb-[calc(68px+env(safe-area-inset-bottom,0px))] lg:p-0"
           style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(3px)' }}
           onClick={(e) => { if (e.target === e.currentTarget) { setShowOrderModal(false); setOrderMsg(null); } }}
         >
           <div
-            className="flex rounded-xl border border-border-standard overflow-hidden"
-            style={{ width: 620, maxHeight: '90vh', background: 'var(--color-panel-secondary)' }}
+            className="flex flex-col w-full max-w-[620px] max-h-full overflow-y-auto lg:flex-row lg:w-[620px] lg:max-h-[90vh] lg:overflow-hidden rounded-xl border border-border-standard"
+            style={{ background: 'var(--color-panel-secondary)' }}
           >
+            {/* Màn hẹp: hai cột gộp thành một (contents) và xếp lại bằng order:
+                nút đóng → giá → form → bảng giá → nút gửi dính đáy */}
             {/* ── CỘT TRÁI: Bảng giá ── */}
-            <div className="flex flex-col shrink-0 border-r border-border-standard" style={{ width: 200 }}>
+            <div className="contents lg:flex lg:flex-col lg:w-[200px] lg:shrink-0 lg:border-r lg:border-border-standard">
               {/* Header trái */}
-              <div className="px-3 py-2.5 border-b border-border-subtle">
+              <div className="order-2 lg:order-none shrink-0 lg:shrink px-3 py-2.5 border-b border-border-subtle">
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[13px] font-black text-text-main">{orderSymbol || symbol}</span>
                   <span className="text-[9px] font-mono text-text-dim bg-background px-1.5 py-0.5 rounded">{currExch}</span>
@@ -993,7 +1002,7 @@ export const TradingTerminal: React.FC<Props> = ({
               </div>
 
               {/* Trần / TC / Sàn */}
-              <div className="grid grid-cols-3 border-b border-border-subtle text-center">
+              <div className="order-2 lg:order-none shrink-0 lg:shrink grid grid-cols-3 border-b border-border-subtle text-center">
                 {ceilPrice != null && (
                   <div className="py-1.5 border-r border-border-subtle">
                     <div className="text-[7px] font-bold" style={{ color: 'var(--color-ceiling)' }}>TRẦN</div>
@@ -1015,7 +1024,7 @@ export const TradingTerminal: React.FC<Props> = ({
               </div>
 
               {/* Bảng giá 3 cấp */}
-              <div className="flex-1 overflow-y-auto">
+              <div className="order-4 shrink-0 border-t border-border-subtle lg:order-none lg:flex-1 lg:border-t-0 lg:overflow-y-auto">
                 {(() => {
                   const priceCls = (p: number | null) => {
                     if (p == null) return 'text-text-dim';
@@ -1101,7 +1110,7 @@ export const TradingTerminal: React.FC<Props> = ({
               </div>
 
               {/* Thống kê nhanh */}
-              <div className="border-t border-border-subtle px-3 py-2 space-y-1">
+              <div className="order-4 lg:order-none shrink-0 lg:shrink border-t border-border-subtle px-3 py-2 space-y-1">
                 {[
                   { l: 'KL khớp', v: detail.totalTrading ? formatNumberVI(Number(detail.totalTrading), { maximumFractionDigits: 0 }) : null },
                   { l: 'Cao/Thấp', v: (detail.highestPrice ?? detail.raw?.high) && (detail.lowestPrice ?? detail.raw?.low)
@@ -1117,18 +1126,18 @@ export const TradingTerminal: React.FC<Props> = ({
             </div>
 
             {/* ── CỘT PHẢI: Form đặt lệnh ── */}
-            <div className="flex flex-col flex-1 min-w-0">
+            <div className="contents lg:flex lg:flex-col lg:flex-1 lg:min-w-0">
               {/* Header phải: close btn */}
-              <div className="flex items-center justify-between px-4 py-2.5 border-b border-border-subtle shrink-0">
+              <div className="order-1 sticky top-0 z-10 lg:order-none lg:static flex items-center justify-between px-4 py-2.5 border-b border-border-subtle shrink-0" style={{ background: 'var(--color-panel-secondary)' }}>
                 <span className="text-[11px] font-semibold text-text-dim">Đặt lệnh</span>
                 <button
                   onClick={() => { setShowOrderModal(false); setOrderMsg(null); }}
-                  className="w-6 h-6 flex items-center justify-center rounded hover:bg-panel-hover text-text-dim hover:text-text-main text-[14px] transition-colors"
+                  className="w-9 h-9 lg:w-6 lg:h-6 flex items-center justify-center rounded hover:bg-panel-hover text-text-dim hover:text-text-main text-[14px] transition-colors"
                   aria-label="Đóng cửa sổ đặt lệnh"
                 >✕</button>
               </div>
 
-              <div className="flex-1 overflow-y-auto dense-scroll px-4 py-3 space-y-3">
+              <div className="order-3 shrink-0 lg:order-none lg:flex-1 lg:shrink lg:overflow-y-auto dense-scroll px-4 py-3 space-y-3">
 
                 {/* 1. Loại lệnh: tự động detect từ khối lượng nhập */}
                 <div className="flex items-center gap-2 text-[10px]">
@@ -1148,7 +1157,7 @@ export const TradingTerminal: React.FC<Props> = ({
                 </div>
 
 
-                {/* Toggle nang cao */}
+                {/* Hiện/ẩn tùy chọn nâng cao */}
                 <button
                   onClick={() => setShowAdvanced(!showAdvanced)}
                   className="flex items-center gap-1.5 text-[11px] text-text-muted hover:text-accent transition-colors py-1"
@@ -1156,7 +1165,7 @@ export const TradingTerminal: React.FC<Props> = ({
                   <svg className={`w-3 h-3 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                   </svg>
-                  {showAdvanced ? 'An tuy chon nang cao' : 'Hien tuy chon nang cao'}
+                  {showAdvanced ? 'Ẩn tùy chọn nâng cao' : 'Hiện tùy chọn nâng cao'}
                 </button>
 
                 {/* 3. Loại lệnh */}
@@ -1217,7 +1226,7 @@ export const TradingTerminal: React.FC<Props> = ({
                           onChange={(e) => setEntryPriceInput(e.target.value)}
                           onBlur={() => { const v = parseFloat(entryPriceInput); if (!isNaN(v) && v > 0) setEntryPriceInput(snapToTickSize(v, currExch).toFixed(2)); }}
                           placeholder={marketPrice != null ? marketPrice.toFixed(2) : refPrice != null ? refPrice.toFixed(2) : '0.00'}
-                          className="flex-1 bg-background border border-border-standard rounded-xl px-3 h-11 text-[16px] font-mono font-bold text-text-main outline-none focus:border-accent text-center"
+                          className="flex-1 min-w-0 bg-background border border-border-standard rounded-xl px-3 h-11 text-[16px] font-mono font-bold text-text-main outline-none focus:border-accent text-center"
                         />
                         <button
                           onClick={() => { const c = parseFloat(entryPriceInput) || (marketPrice ?? refPrice ?? 0); if (c > 0) setEntryPriceInput(stepPriceUp(c, currExch).toFixed(2)); }}
@@ -1272,7 +1281,7 @@ export const TradingTerminal: React.FC<Props> = ({
                       value={quantityInput}
                       onChange={(e) => setQuantityInput(e.target.value.replace(/[^\d]/g, ''))}
                       placeholder={isOddLotOrder ? '50' : String(lotSize * 10)}
-                      className={`flex-1 bg-background border rounded-xl px-3 h-11 text-[16px] font-mono font-bold text-text-main outline-none focus:border-accent text-center ${qtyLotWarning ? 'border-warning/60' : 'border-border-standard'}`}
+                      className={`flex-1 min-w-0 bg-background border rounded-xl px-3 h-11 text-[16px] font-mono font-bold text-text-main outline-none focus:border-accent text-center ${qtyLotWarning ? 'border-warning/60' : 'border-border-standard'}`}
                     />
                     <button
                       onClick={() => { const c = parseInt(quantityInput) || 0; const s = isOddLotOrder ? 1 : lotSize; setQuantityInput(String(c + s)); }}
@@ -1322,7 +1331,7 @@ export const TradingTerminal: React.FC<Props> = ({
                     className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-panel-hover transition-colors"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-[9px] font-bold uppercase tracking-wider text-text-dim">Quan ly rui ro <FinancialTooltip term="Stop Loss" /> / <FinancialTooltip term="Take Profit" /></span>
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-text-dim">Quản lý rủi ro <FinancialTooltip term="Stop Loss" /> / <FinancialTooltip term="Take Profit" /></span>
                       <span className="text-[7px] bg-accent/10 text-accent px-1.5 py-0.5 rounded font-bold">Ứng dụng</span>
                       {(stopPrice || stopPercent || stopMaxLossVnd) && (
                         <span className="text-[7px] bg-negative/15 text-negative px-1.5 py-0.5 rounded font-bold">SL đã đặt</span>
@@ -1563,7 +1572,7 @@ export const TradingTerminal: React.FC<Props> = ({
               </div>
 
               {/* ── Submit (sticky bottom) ── */}
-              <div className="shrink-0 border-t border-border-subtle px-4 py-3">
+              <div className="order-5 sticky bottom-0 z-10 lg:order-none lg:static shrink-0 border-t border-border-subtle px-4 py-3" style={{ background: 'var(--color-panel-secondary)' }}>
                 {!canSubmitOrder(tradingSession, isOddLotOrder, effectiveOrderType) && (
                   <div className="mb-2 px-3 py-1.5 rounded-lg text-[9px] text-warning bg-warning/8 border border-warning/15 flex items-center gap-1.5">
                     <span>⏸</span><span><strong>{tradingSession.label}</strong> — không thể đặt lệnh {effectiveOrderType}</span>

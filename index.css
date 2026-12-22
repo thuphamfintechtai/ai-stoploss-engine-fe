@@ -532,10 +532,8 @@ body {
 .bg-elevated { background-color: var(--color-background-elevated); }
 .bg-panel { background-color: var(--color-panel); }
 .bg-panel-hover { background-color: var(--color-panel-hover); }
-.bg-positive { background-color: var(--color-positive-bg); }
-.bg-negative { background-color: var(--color-negative-bg); }
-.bg-warning { background-color: var(--color-warning-bg); }
-.bg-accent { background-color: var(--color-accent-subtle); }
+/* bg-accent / bg-positive / bg-negative / bg-warning: dùng màu đặc do Tailwind sinh từ @theme.
+   Cần nền nhạt thì dùng bg-accent-subtle, bg-*-bg hoặc bg-accent/10. */
 .bg-overlay { background-color: var(--color-overlay); }
 
 /* ─── Border Utilities ─── */
@@ -760,6 +758,9 @@ body {
   box-shadow: var(--shadow-elevated);
   max-width: 90vw;
   max-height: 90vh;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   animation: fadeUp 0.2s ease-out;
 }
@@ -770,6 +771,7 @@ body {
 .modal-xl { width: 800px; }
 
 .modal-header {
+  flex-shrink: 0;
   padding: 16px 20px;
   border-bottom: 1px solid var(--color-border-subtle);
   display: flex;
@@ -777,8 +779,9 @@ body {
   justify-content: space-between;
 }
 
-.modal-body { padding: 20px; overflow-y: auto; }
+.modal-body { padding: 20px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
 .modal-footer {
+  flex-shrink: 0;
   padding: 16px 20px;
   border-top: 1px solid var(--color-border-subtle);
   display: flex;
@@ -969,6 +972,15 @@ body {
   .hide-mobile { display: none !important; }
   .text-display { font-size: 22px; }
   .text-title { font-size: 18px; }
+}
+
+/* iOS tự phóng to trang khi ô nhập có cỡ chữ dưới 16px */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 @media (min-width: 769px) {

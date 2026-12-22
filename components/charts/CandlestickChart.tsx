@@ -85,6 +85,8 @@ export const CandlestickChart: React.FC<Props> = ({ data, loading }) => {
       rightPriceScale: {
         borderColor: colors.border,
       },
+      // Vuốt dọc trên điện thoại thì cuộn trang, vuốt ngang vẫn kéo biểu đồ
+      handleScroll: { vertTouchDrag: false },
       crosshair: {
         mode: 1,
         vertLine: { color: colors.crosshair, width: 1, style: 3 },

@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useId } from 'react';
 
 type InputSize = 'sm' | 'md' | 'lg';
 
@@ -26,7 +26,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
   id,
   ...props
 }, ref) => {
-  const inputId = id || `input-${Math.random().toString(36).slice(2, 9)}`;
+  const autoId = useId();
+  const inputId = id || autoId;
 
   const inputClasses = [
     'input',
@@ -95,7 +96,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(({
   id,
   ...props
 }, ref) => {
-  const inputId = id || `textarea-${Math.random().toString(36).slice(2, 9)}`;
+  const autoId = useId();
+  const inputId = id || autoId;
 
   return (
     <div className="flex flex-col gap-1">

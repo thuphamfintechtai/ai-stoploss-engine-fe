@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useId } from 'react';
 
 interface SelectOption {
   value: string;
@@ -26,7 +26,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(({
   id,
   ...props
 }, ref) => {
-  const inputId = id || `select-${Math.random().toString(36).slice(2, 9)}`;
+  const autoId = useId();
+  const inputId = id || autoId;
 
   const sizeClasses = {
     sm: 'input-sm',

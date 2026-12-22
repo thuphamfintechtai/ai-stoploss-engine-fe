@@ -90,7 +90,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
 
           <CardBody padding="default">
             <TabsCompact
-              className="mb-4"
+              className="mb-4 [&>button]:flex-1 [&>button]:min-h-11"
               tabs={[
                 { value: 'login', label: 'Đăng nhập' },
                 { value: 'register', label: 'Đăng ký' },
@@ -108,6 +108,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                 <Input
                   type="email"
                   label="Email"
+                  name="email"
+                  autoComplete="email"
                   value={loginForm.email}
                   onChange={(e) => setLoginForm((p) => ({ ...p, email: e.target.value }))}
                   placeholder="email@example.com"
@@ -116,6 +118,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                 <Input
                   type="password"
                   label="Mật khẩu"
+                  name="password"
+                  autoComplete="current-password"
                   value={loginForm.password}
                   onChange={(e) => setLoginForm((p) => ({ ...p, password: e.target.value }))}
                   placeholder="••••••••"
@@ -130,6 +134,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                 <Input
                   type="email"
                   label="Email"
+                  name="email"
+                  autoComplete="email"
                   value={registerForm.email}
                   onChange={(e) => setRegisterForm((p) => ({ ...p, email: e.target.value }))}
                   placeholder="email@example.com"
@@ -138,6 +144,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                 <Input
                   type="text"
                   label="Tên đăng nhập (3–50 ký tự)"
+                  name="username"
+                  autoComplete="username"
                   value={registerForm.username}
                   onChange={(e) => setRegisterForm((p) => ({ ...p, username: e.target.value }))}
                   placeholder="username"
@@ -148,6 +156,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                 <Input
                   type="text"
                   label="Họ tên (tùy chọn)"
+                  name="name"
+                  autoComplete="name"
                   value={registerForm.fullName ?? ''}
                   onChange={(e) => setRegisterForm((p) => ({ ...p, fullName: e.target.value || undefined }))}
                   placeholder="Nguyễn Văn A"
@@ -155,6 +165,8 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccess }) => {
                 <Input
                   type="password"
                   label="Mật khẩu (tối thiểu 6 ký tự)"
+                  name="new-password"
+                  autoComplete="new-password"
                   value={registerForm.password}
                   onChange={(e) => setRegisterForm((p) => ({ ...p, password: e.target.value }))}
                   placeholder="••••••••"

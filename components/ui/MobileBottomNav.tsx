@@ -5,6 +5,7 @@ interface MobileBottomNavProps {
   currentView: string;
   onChangeView: (view: string) => void;
   unreadNotifications?: number;
+  onLogout?: () => void;
 }
 
 // Theme icons for quick toggle
@@ -64,6 +65,16 @@ const Icons = {
       <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
     </svg>
   ),
+  signals: (
+    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+    </svg>
+  ),
+  logout: (
+    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+    </svg>
+  ),
   close: (
     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -86,6 +97,7 @@ const PRIMARY_NAV = [
 const SECONDARY_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: Icons.dashboard },
   { id: 'market', label: 'Bảng giá', icon: Icons.market },
+  { id: 'signals', label: 'Gợi ý AI', icon: Icons.signals },
   { id: 'notifications', label: 'Thông báo', icon: Icons.notifications },
   { id: 'settings', label: 'Cài đặt', icon: Icons.settings },
 ];
@@ -94,6 +106,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   currentView,
   onChangeView,
   unreadNotifications = 0,
+  onLogout,
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // Phase 10 A-02 — theme từ ThemeContext (SSoT)
@@ -115,7 +128,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         style={{
           background: 'var(--color-background)',
           borderTop: '1px solid var(--color-border-subtle)',
-          height: 56,
+          height: 'calc(56px + env(safe-area-inset-bottom, 0px))',
           paddingBottom: 'env(safe-area-inset-bottom, 0)',
         }}
       >
@@ -171,13 +184,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
           {/* Bottom Sheet */}
           <div
-            className="absolute bottom-14 left-3 right-3 rounded-xl overflow-hidden"
+            className="absolute bottom-[calc(56px+env(safe-area-inset-bottom,0px))] left-3 right-3 rounded-xl overflow-hidden"
             style={{
               background: 'var(--color-background)',
               border: '1px solid var(--color-border-subtle)',
               boxShadow: '0 -4px 24px rgba(0,0,0,0.25)',
               animation: 'fadeUp 0.2s ease-out',
-              paddingBottom: 'env(safe-area-inset-bottom, 0)',
             }}
           >
             {/* Handle */}
@@ -230,6 +242,15 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     </button>
                   );
                 })}
+                {onLogout && (
+                  <button
+                    onClick={() => { setIsMenuOpen(false); onLogout(); }}
+                    className="flex flex-col items-center justify-center gap-2 py-4 px-3 rounded-xl transition-all duration-150 active:scale-95 text-negative hover:bg-negative/10"
+                  >
+                    {Icons.logout}
+                    <span className="text-[12px] font-medium">Đăng xuất</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

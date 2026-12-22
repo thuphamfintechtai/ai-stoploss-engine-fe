@@ -41,15 +41,20 @@ const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; disab
 );
 
 // ── Input ─────────────────────────────────────────────────────────────────────
-const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement> & { label: string }> = ({ label, ...props }) => (
+const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement> & { label: string }> = ({ label, ...props }) => {
+  const autoId = React.useId();
+  const inputId = props.id ?? autoId;
+  return (
   <div>
-    <label className="block text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1.5">{label}</label>
+    <label htmlFor={inputId} className="block text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1.5">{label}</label>
     <input
       {...props}
+      id={inputId}
       className={`w-full px-3 py-2 rounded-lg text-sm text-text-main bg-panel border border-border-standard focus:border-accent focus:ring-1 focus:ring-accent/30 outline-none transition-all ${props.className ?? ''}`}
     />
   </div>
-);
+  );
+};
 
 // ── Status message ────────────────────────────────────────────────────────────
 const StatusMsg: React.FC<{ msg: string; type: 'success' | 'error' }> = ({ msg, type }) =>
@@ -210,7 +215,8 @@ const PortfolioTab: React.FC<{ activePortfolio: any; onOpenSetup: () => void; on
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  // Tải lại khi đổi danh mục đang dùng, gồm cả lúc vừa tạo danh mục mới
+  useEffect(() => { load(); }, [load, activePortfolio?.id]);
 
   const startEdit = (p: any) => {
     setEditId(p.id);
@@ -286,7 +292,7 @@ const PortfolioTab: React.FC<{ activePortfolio: any; onOpenSetup: () => void; on
                       <div className="space-y-2 mt-1">
                         <Input label="Tên portfolio" value={editData.name}
                           onChange={e => setEditData((d: any) => ({ ...d, name: e.target.value }))} />
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           <Input label="Vốn (VND)" type="number" value={editData.total_balance}
                             onChange={e => setEditData((d: any) => ({ ...d, total_balance: e.target.value }))} />
                           <Input label="Risk tối đa (%)" type="number" value={editData.max_risk_percent}
@@ -463,7 +469,10 @@ const NotificationsTab: React.FC = () => {
 
       {/* Preferences */}
       <div className="panel-section p-4">
-        <h3 className="text-sm font-bold text-text-main mb-3">Tùy chọn loại thông báo</h3>
+        <h3 className="text-sm font-bold text-text-main">Lọc danh sách thông báo gần đây</h3>
+        <p className="text-[11px] text-text-muted mt-1 mb-3">
+          Chỉ ẩn hoặc hiện từng loại trong danh sách bên dưới. Hệ thống vẫn gửi đủ các thông báo.
+        </p>
         <div className="space-y-2.5">
           {NOTIF_TYPES.map(t => (
             <div key={t.key} className="flex items-center justify-between py-1.5">
@@ -493,7 +502,7 @@ const NotificationsTab: React.FC = () => {
           <EmptyState
             variant="compact"
             icon={EmptyStateIcon.notification}
-            title="Chưa có thông báo nào"
+            title={recent.length > 0 ? 'Không có thông báo nào khớp bộ lọc' : 'Chưa có thông báo nào'}
           />
         ) : (
           <div className="space-y-1.5">
@@ -520,6 +529,8 @@ const NotificationsTab: React.FC = () => {
 // ══════════════════════════════════════════════════════════════════════════════
 // TAB: CẢNH BÁO GIÁ
 // ══════════════════════════════════════════════════════════════════════════════
+const isPercentCondition = (condition: string) => condition === 'PERCENT_UP' || condition === 'PERCENT_DOWN';
+
 const AlertsTab: React.FC = () => {
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
   const [loading, setLoading] = useState(true);
@@ -554,11 +565,15 @@ const AlertsTab: React.FC = () => {
 
   const create = async () => {
     if (!form.symbol || !form.target_value) { setErr('Vui lòng điền đủ thông tin'); return; }
+    const value = parseFloat(form.target_value);
+    const isPercent = isPercentCondition(form.condition);
+    if (isNaN(value) || value <= 0) { setErr('Nhập giá trị hợp lệ (> 0)'); return; }
+    if (isPercent && value > 100) { setErr('% không hợp lệ (0–100)'); return; }
     setCreating(true); setErr('');
     try {
       await priceAlertsApi.create({
         symbol: form.symbol.toUpperCase(), exchange: form.exchange,
-        condition: form.condition as any, target_value: parseFloat(form.target_value) * 1000,
+        condition: form.condition as any, target_value: isPercent ? value : value * 1000,
         note: form.note || undefined,
       });
       setShowForm(false);
@@ -570,7 +585,7 @@ const AlertsTab: React.FC = () => {
   };
 
   const conditionLabel: Record<string, string> = {
-    ABOVE: 'Vượt lên', BELOW: 'Xuống dưới', CHANGE_PCT_UP: 'Tăng %', CHANGE_PCT_DOWN: 'Giảm %',
+    ABOVE: 'Vượt lên', BELOW: 'Xuống dưới', PERCENT_UP: 'Tăng %', PERCENT_DOWN: 'Giảm %',
   };
 
   return (
@@ -593,18 +608,22 @@ const AlertsTab: React.FC = () => {
               <label className="block text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1.5">Sàn</label>
               <select value={form.exchange} onChange={e => setForm(f => ({ ...f, exchange: e.target.value }))}
                 className="w-full px-3 py-2 rounded-lg text-sm text-text-main bg-panel border border-border-standard focus:border-accent outline-none">
-                {['HOSE','HNX','UPCOM','DERIVATIVE'].map(ex => <option key={ex} value={ex}>{ex}</option>)}
+                {['HOSE','HNX','UPCOM'].map(ex => <option key={ex} value={ex}>{ex}</option>)}
               </select>
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1.5">Điều kiện</label>
-              <select value={form.condition} onChange={e => setForm(f => ({ ...f, condition: e.target.value }))}
+              <select value={form.condition} onChange={e => {
+                  const condition = e.target.value;
+                  // Đổi giữa giá và % thì xoá số đã nhập vì khác đơn vị
+                  setForm(f => ({ ...f, condition, target_value: isPercentCondition(condition) === isPercentCondition(f.condition) ? f.target_value : '' }));
+                }}
                 className="w-full px-3 py-2 rounded-lg text-sm text-text-main bg-panel border border-border-standard focus:border-accent outline-none">
                 {Object.entries(conditionLabel).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </div>
-            <Input label="Giá (nghìn đồng)" type="number" value={form.target_value}
-              onChange={e => setForm(f => ({ ...f, target_value: e.target.value }))} placeholder="VD: 25.5" />
+            <Input label={isPercentCondition(form.condition) ? 'Mức thay đổi (%)' : 'Giá (nghìn đồng)'} type="number" step="any" value={form.target_value}
+              onChange={e => setForm(f => ({ ...f, target_value: e.target.value }))} placeholder={isPercentCondition(form.condition) ? 'VD: 5 (tức 5%)' : 'VD: 25.5'} />
           </div>
           <div className="mt-3">
             <Input label="Ghi chú (tuỳ chọn)" value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} placeholder="VD: Vùng kháng cự quan trọng" />
@@ -645,7 +664,9 @@ const AlertsTab: React.FC = () => {
                     {a.is_triggered && <span className="text-[9px] font-bold text-warning bg-warning/10 px-1.5 py-0.5 rounded">Đã kích hoạt</span>}
                   </div>
                   <p className="text-[11px] text-text-muted mt-0.5">
-                    {conditionLabel[a.condition] ?? a.condition} <strong className="text-text-main">{(a.target_value / 1000).toFixed(2)}k</strong>
+                    {isPercentCondition(a.condition)
+                      ? <>{a.condition === 'PERCENT_UP' ? 'Tăng' : 'Giảm'} ≥ <strong className="text-text-main">{Number(a.target_value)}%</strong></>
+                      : <>{conditionLabel[a.condition] ?? a.condition} <strong className="text-text-main">{(a.target_value / 1000).toFixed(2)}k</strong></>}
                     {a.note && <span className="ml-2 text-text-dim">· {a.note}</span>}
                   </p>
                 </div>
@@ -783,15 +804,15 @@ export const SettingsView: React.FC<Props> = ({ portfolio, onOpenSetup, onPortfo
         <p className="text-sm text-text-muted mt-0.5">Quản lý tài khoản, portfolio và tùy chọn hệ thống</p>
       </div>
 
-      <div className="flex gap-6">
+      <div className="flex flex-col lg:flex-row gap-4 lg:gap-6">
         {/* Left nav tabs */}
-        <div className="w-44 shrink-0">
-          <nav className="panel-section p-1.5 space-y-0.5">
+        <div className="w-full lg:w-44 shrink-0">
+          <nav className="panel-section p-1.5 flex gap-1 overflow-x-auto lg:block lg:space-y-0.5">
             {TABS.map(t => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-all ${
+                className={`shrink-0 lg:w-full min-h-11 lg:min-h-0 whitespace-nowrap flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-all ${
                   tab === t.id
                     ? 'bg-accent text-white'
                     : 'text-text-muted hover:text-text-main hover:bg-border-subtle/50'
