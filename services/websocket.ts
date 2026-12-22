@@ -2,239 +2,204 @@ import { io, Socket } from 'socket.io-client';
 
 const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:3000';
 
+type Listener = (...args: any[]) => void;
+
+/** Sau số lần thử này mà vẫn chưa nối được thì hiện banner "Mất kết nối". Vẫn thử tiếp mãi. */
+const ATTEMPTS_BEFORE_BANNER = 2;
+
 class WebSocketService {
   private socket: Socket | null = null;
-  private reconnectAttempts = 0;
-  private maxReconnectAttempts = 3;
-  private hasLoggedConnectionRefused = false;
+  private failedAttempts = 0;
+  private bannerShown = false;
+
+  // Giữ ở đây chứ không chỉ trên socket: mỗi lần nối lại, server quên hết các phòng đã vào,
+  // và component con đăng ký listener trước khi MainApp kịp gọi connect().
+  private listeners = new Map<string, Set<Listener>>();
+  private portfolios = new Set<string>();
+  private symbols = new Set<string>();
 
   /**
    * Connect to WebSocket server
    */
   connect() {
     const token = localStorage.getItem('auth_token');
+    if (!token) return;
 
-    if (!token) {
-      return;
-    }
-
+    this.closeSocket();
     this.socket = io(WS_URL, {
-      auth: {
-        token,
-      },
+      auth: { token },
       reconnection: true,
       reconnectionDelay: 2000,
-      reconnectionDelayMax: 8000,
-      reconnectionAttempts: this.maxReconnectAttempts,
+      reconnectionDelayMax: 30000,
+      reconnectionAttempts: Infinity,
       timeout: 10000,
     });
 
-    this.setupEventListeners();
+    this.setupEventListeners(this.socket);
   }
 
-  /**
-   * Setup event listeners
-   */
-  private setupEventListeners() {
-    if (!this.socket) return;
+  private setupEventListeners(socket: Socket) {
+    this.listeners.forEach((callbacks, event) => {
+      callbacks.forEach((cb) => socket.on(event, cb));
+    });
 
-    this.socket.on('connect', () => {
-      const wasDisconnected = this.reconnectAttempts > 0;
-      this.reconnectAttempts = 0;
-      this.hasLoggedConnectionRefused = false;
-      // Thông báo reconnect thành công nếu trước đó bị mất kết nối
-      if (wasDisconnected && typeof window !== 'undefined') {
+    socket.on('connect', () => {
+      this.failedAttempts = 0;
+      this.portfolios.forEach((id) => socket.emit('subscribe_portfolio', id));
+      this.symbols.forEach((symbol) => socket.emit('subscribe_symbol', symbol));
+      if (this.bannerShown) {
+        this.bannerShown = false;
         window.dispatchEvent(new CustomEvent('ws:reconnected'));
       }
     });
 
-    this.socket.on('disconnect', (reason) => {
-      // Chỉ log khi đã từng kết nối thành công (tránh spam khi backend chưa chạy)
-      if (this.reconnectAttempts > 0) return;
+    socket.on('disconnect', (reason) => {
+      // Server chủ động ngắt (ví dụ khởi động lại) thì socket.io không tự nối lại.
+      if (reason === 'io server disconnect') socket.connect();
     });
 
-    this.socket.on('connect_error', (err: Error | { message?: string }) => {
-      const errMessage = (err as { message?: string })?.message;
-
-      // MDI-02: BE reject connection qua next(new Error('UNAUTHENTICATED' | 'INVALID_TOKEN'))
-      // → socket.io emit 'connect_error' với error.message === 'UNAUTHENTICATED' | 'INVALID_TOKEN'.
-      // Với auth error: KHÔNG retry, cleanup socket, dispatch event để App logout flow chạy.
-      if (errMessage === 'UNAUTHENTICATED' || errMessage === 'INVALID_TOKEN') {
+    socket.on('connect_error', (err: Error) => {
+      // MDI-02: BE từ chối token → không thử lại, để App đăng xuất.
+      if (err?.message === 'UNAUTHENTICATED' || err?.message === 'INVALID_TOKEN') {
         console.warn('WebSocket: Authentication failed, logging out.');
-        this.socket?.removeAllListeners();
-        this.socket?.disconnect();
-        this.socket = null;
-        this.reconnectAttempts = 0;
-        this.hasLoggedConnectionRefused = false;
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('ws:unauthenticated', { detail: { reason: errMessage } }));
-        }
+        this.disconnect();
+        window.dispatchEvent(new CustomEvent('ws:unauthenticated', { detail: { reason: err.message } }));
         return;
       }
 
-      // Network error (backend down / mạng chập chờn) — giữ logic cũ: increment attempts, retry,
-      // log 1 lần, dispatch 'ws:disconnected' khi vượt max.
-      this.reconnectAttempts++;
-      // Chỉ log 1 lần khi backend không chạy (ERR_CONNECTION_REFUSED)
-      if (!this.hasLoggedConnectionRefused) {
-        this.hasLoggedConnectionRefused = true;
-        console.warn('WebSocket: Không kết nối được server. Kiểm tra backend đã chạy chưa (ví dụ port 3000).');
+      this.failedAttempts++;
+      if (this.failedAttempts === 1) {
+        console.warn('WebSocket: chưa kết nối được server, sẽ tự thử lại.');
       }
-      if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-        this.socket?.removeAllListeners();
-        this.socket?.disconnect();
-        this.socket = null;
-        this.reconnectAttempts = 0;
-        // Dispatch event để App hiện banner "Mất kết nối"
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('ws:disconnected'));
-        }
+      if (this.failedAttempts >= ATTEMPTS_BEFORE_BANNER && !this.bannerShown) {
+        this.bannerShown = true;
+        window.dispatchEvent(new CustomEvent('ws:disconnected'));
       }
     });
-
-    this.socket.on('subscribed', () => {});
   }
 
   /**
    * Subscribe to portfolio updates
    */
   subscribeToPortfolio(portfolioId: string) {
-    if (!this.socket) {
-      console.warn('WebSocket not connected');
-      return;
-    }
-
-    this.socket.emit('subscribe_portfolio', portfolioId);
+    this.portfolios.add(portfolioId);
+    if (this.socket?.connected) this.socket.emit('subscribe_portfolio', portfolioId);
   }
 
   /**
    * Unsubscribe from portfolio updates
    */
   unsubscribeFromPortfolio(portfolioId: string) {
-    if (!this.socket) return;
-    this.socket.emit('unsubscribe_portfolio', portfolioId);
+    this.portfolios.delete(portfolioId);
+    if (this.socket?.connected) this.socket.emit('unsubscribe_portfolio', portfolioId);
   }
 
   /**
    * Subscribe to symbol price updates
    */
   subscribeToSymbol(symbol: string) {
-    if (!this.socket) {
-      console.warn('WebSocket not connected');
-      return;
-    }
-
-    this.socket.emit('subscribe_symbol', symbol);
+    this.symbols.add(symbol);
+    if (this.socket?.connected) this.socket.emit('subscribe_symbol', symbol);
   }
 
   /**
    * Unsubscribe from symbol price updates
    */
   unsubscribeFromSymbol(symbol: string) {
-    if (!this.socket) return;
-    this.socket.emit('unsubscribe_symbol', symbol);
+    this.symbols.delete(symbol);
+    if (this.socket?.connected) this.socket.emit('unsubscribe_symbol', symbol);
   }
 
   /**
    * Listen to price updates
    */
   onPriceUpdate(callback: (data: any) => void) {
-    if (!this.socket) return;
-    this.socket.on('price_update', callback);
+    this.on('price_update', callback);
   }
 
   /**
    * Listen to risk updates
    */
   onRiskUpdate(callback: (data: any) => void) {
-    if (!this.socket) return;
-    this.socket.on('risk_update', callback);
+    this.on('risk_update', callback);
   }
 
   /**
    * Listen to notifications
    */
   onNotification(callback: (data: any) => void) {
-    if (!this.socket) return;
-    this.socket.on('notification', callback);
+    this.on('notification', callback);
   }
 
   /**
    * Listen to market updates
    */
   onMarketUpdate(callback: (data: any) => void) {
-    if (!this.socket) return;
-    this.socket.on('market_update', callback);
+    this.on('market_update', callback);
   }
 
   /**
    * Listen to trade alerts (price alerts triggered, SL/TP approaching)
    */
   onTradeAlert(callback: (data: any) => void) {
-    if (!this.socket) return;
-    this.socket.on('trade_alert', callback);
+    this.on('trade_alert', callback);
   }
 
   /**
    * Listen to dynamic SL updates (cả uppercase và lowercase event)
    */
   onDynamicSLUpdate(callback: (data: any) => void) {
-    if (!this.socket) return;
-    this.socket.on('DYNAMIC_SL_UPDATE', callback);
-    this.socket.on('dynamic_sl_update', callback);
+    this.on('DYNAMIC_SL_UPDATE', callback);
+    this.on('dynamic_sl_update', callback);
   }
 
   /**
    * Listen to portfolio_update events (covers ai_position_review, dynamic_sl_updated, etc.)
    */
   onPortfolioUpdate(callback: (data: any) => void) {
-    if (!this.socket) return;
-    this.socket.on('portfolio_update', callback);
+    this.on('portfolio_update', callback);
   }
 
   offPortfolioUpdate(callback: (data: any) => void) {
-    if (!this.socket) return;
-    this.socket.off('portfolio_update', callback);
+    this.off('portfolio_update', callback);
   }
 
   /**
    * Generic on listener
    */
-  on(event: string, callback: (...args: any[]) => void) {
-    if (!this.socket) return;
-    this.socket.on(event, callback);
+  on(event: string, callback: Listener) {
+    if (!this.listeners.has(event)) this.listeners.set(event, new Set());
+    const callbacks = this.listeners.get(event)!;
+    if (callbacks.has(callback)) return;
+    callbacks.add(callback);
+    this.socket?.on(event, callback);
   }
 
   /**
    * Remove listener for an event. If callback provided, removes only that listener.
    */
-  off(event: string, callback?: (...args: any[]) => void) {
-    if (!this.socket) return;
+  off(event: string, callback?: Listener) {
     if (callback) {
-      this.socket.off(event, callback);
-    } else {
-      this.socket.off(event);
+      this.listeners.get(event)?.delete(callback);
+      this.socket?.off(event, callback);
+      return;
     }
+    // Chỉ gỡ listener đã đăng ký qua service, không đụng listener nội bộ.
+    this.listeners.get(event)?.forEach((cb) => this.socket?.off(event, cb));
+    this.listeners.delete(event);
   }
 
-  /**
-   * Reconnect - dọn dẹp kết nối cũ và kết nối lại
-   */
-  reconnect() {
-    this.disconnect();
-    this.reconnectAttempts = 0;
-    this.hasLoggedConnectionRefused = false;
-    this.connect();
+  private closeSocket() {
+    this.socket?.removeAllListeners();
+    this.socket?.disconnect();
+    this.socket = null;
+    this.failedAttempts = 0;
   }
 
-  /**
-   * Disconnect
-   */
+  /** Ngắt hẳn (đăng xuất). Listener và phòng do component tự gỡ khi unmount. */
   disconnect() {
-    if (this.socket) {
-      this.socket.disconnect();
-      this.socket = null;
-    }
+    this.closeSocket();
+    this.bannerShown = false;
   }
 
   /**

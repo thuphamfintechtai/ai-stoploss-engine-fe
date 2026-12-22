@@ -23,6 +23,7 @@ import { ChartModal } from './trading/ChartModal';
 import { ToastContainer } from './ui/ToastContainer';
 import type { ToastItem } from './ui/ToastContainer';
 import { OpenPositionModal } from './portfolio/OpenPositionModal';
+import { CreatePortfolioModal } from './portfolio/CreatePortfolioModal';
 import { PortfolioSetupModalStandalone } from './portfolio/PortfolioSetupModalStandalone';
 import { Banner } from './ui/primitives';
 import { analyzeTrader } from '../services/geminiService';
@@ -101,9 +102,12 @@ export function MainApp({ onLogout }: { onLogout: () => void | Promise<void> }) 
     return !localStorage.getItem('tradeguard_onboarding_complete');
   });
 
+  const [showCreatePortfolio, setShowCreatePortfolio] = useState(false);
+
   const handleOnboardingComplete = () => {
     localStorage.setItem('tradeguard_onboarding_complete', 'true');
     setShowOnboarding(false);
+    refreshPortfolios();
   };
 
   // Phase 8 (MP-04): Active portfolio từ Context — thay thế hardcoded portfolios[0]
@@ -114,6 +118,7 @@ export function MainApp({ onLogout }: { onLogout: () => void | Promise<void> }) 
     refreshPortfolios,
     setActivePortfolioId,
     isLoading: portfoliosLoading,
+    error: portfoliosError,
   } = useActivePortfolio();
 
   // Core State — `portfolio` mirror activePortfolio để giữ tương thích với callsites cũ.
@@ -189,7 +194,7 @@ export function MainApp({ onLogout }: { onLogout: () => void | Promise<void> }) 
   // Load data from API
   useEffect(() => {
     loadData();
-    connectWebSocket();
+    const stopWebSocket = connectWebSocket();
 
     // Load unread notification count
     import('../services/api').then(({ notificationsApi }) => {
@@ -199,6 +204,7 @@ export function MainApp({ onLogout }: { onLogout: () => void | Promise<void> }) 
     });
 
     return () => {
+      stopWebSocket?.();
       wsService.disconnect();
     };
   }, []);
@@ -256,24 +262,7 @@ export function MainApp({ onLogout }: { onLogout: () => void | Promise<void> }) 
     return () => window.removeEventListener('toast:show', handleToastShow);
   }, []);
 
-  // Load stocks when on home (tổng quan) so "Tất cả mã chứng khoán" has data
-  useEffect(() => {
-    if (currentView === 'home') {
-      loadStocks();
-    }
-  }, [currentView]);
-
-  // Reload stocks when filters change + Auto refresh every 5s for real-time updates
   const stocksLoadingRef = useRef(false);
-  useEffect(() => {
-    loadStocks();
-    const interval = setInterval(() => {
-      if (!stocksLoadingRef.current) {
-        loadStocks();
-      }
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [stocksPage, stocksSearch, stocksExchange]);
 
   const FU_STOCK_TYPES = ['FUVN30', 'FUVN100', 'FUGB'];
   /** Trái phiếu riêng lẻ, chứng quyền, ETF, Phái sinh, Thỏa thuận, Lô lẻ, CP ngành: chỉ được chọn 1 option, không chọn kết hợp. */
@@ -476,8 +465,6 @@ export function MainApp({ onLogout }: { onLogout: () => void | Promise<void> }) 
       // Load market data for VNINDEX
       await loadMarketData();
 
-      // Load all stocks
-      await loadStocks();
 
     } catch (error) {
       console.error('Load data error:', error);
@@ -653,20 +640,16 @@ export function MainApp({ onLogout }: { onLogout: () => void | Promise<void> }) 
     // Phase 8 (MP-04): Portfolio subscription handled bởi effect riêng theo activePortfolioId
     // (auto unsubscribe old + subscribe new khi user switch danh mục).
 
-    wsService.onRiskUpdate((data) => {
-      if (portfolio) {
-        loadData();
-      }
-    });
-
-    wsService.onNotification((data) => {
+    const handleNotification = (data: any) => {
       // Tăng badge unread
       setUnreadNotifications(prev => prev + 1);
       // Hiện toast nhỏ ở góc màn hình
       const id = `toast_${++toastIdCounter}`;
       setToasts(prev => [...prev.slice(-4), { id, title: data.title ?? 'Thông báo', message: data.message ?? '', severity: data.severity ?? 'INFO' }]);
       setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 6000);
-    });
+    };
+    wsService.onNotification(handleNotification);
+    return () => wsService.off('notification', handleNotification);
   }
 
   const handleAiCheck = async (trader: TraderProfile) => {
@@ -844,7 +827,7 @@ export function MainApp({ onLogout }: { onLogout: () => void | Promise<void> }) 
       />
       <ToastContainer toasts={toasts} onDismiss={(id) => setToasts(prev => prev.filter(t => t.id !== id))} />
 
-      <MobileBottomNav currentView={currentView} onChangeView={setCurrentView} unreadNotifications={unreadNotifications} />
+      <MobileBottomNav currentView={currentView} onChangeView={setCurrentView} unreadNotifications={unreadNotifications} onLogout={onLogout} />
 
       {/* ── Phase 10 D-02: Suspense wraps all lazy-loaded view chunks ── */}
       <Suspense fallback={<SkeletonView />}>
@@ -1816,7 +1799,7 @@ export function MainApp({ onLogout }: { onLogout: () => void | Promise<void> }) 
         {currentView === 'settings' && (
           <SettingsView
             portfolio={portfolio}
-            onOpenSetup={() => setShowSetupModal(true)}
+            onOpenSetup={() => setShowCreatePortfolio(true)}
             onPortfolioUpdated={loadData}
           />
         )}
@@ -1928,8 +1911,10 @@ export function MainApp({ onLogout }: { onLogout: () => void | Promise<void> }) 
         </div>
       )}
 
-      {/* Onboarding wizard — first login only */}
-      {showOnboarding && (
+      {showCreatePortfolio && <CreatePortfolioModal onClose={() => setShowCreatePortfolio(false)} />}
+
+      {/* Onboarding wizard — chỉ cho tài khoản chưa có danh mục nào */}
+      {showOnboarding && !portfoliosLoading && !portfoliosError && ctxPortfolios.length === 0 && (
         <OnboardingWizard
           onComplete={handleOnboardingComplete}
           onNavigate={setCurrentView}

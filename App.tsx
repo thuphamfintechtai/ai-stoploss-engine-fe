@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import { AuthView } from './components/AuthView';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { ActivePortfolioProvider } from './contexts/ActivePortfolioContext';
 import { ThemeProvider } from './contexts/ThemeContext';
-import { MainApp } from './components/MainApp';
+import { SkeletonView } from './components/ui/SkeletonView';
 import { MarketHealthBanner } from './components/ui/MarketHealthBanner';
 import { authApi } from './services/api';
+
+// Trang đăng nhập không cần biểu đồ và các màn bên trong: tải riêng sau khi đăng nhập.
+const MainApp = lazy(() => import('./components/MainApp').then(m => ({ default: m.MainApp })));
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(() => !!localStorage.getItem('auth_token'));
@@ -46,7 +49,9 @@ function App() {
       <ThemeProvider>
         <MarketHealthBanner />
         <ActivePortfolioProvider>
-          <MainApp onLogout={handleLogout} />
+          <Suspense fallback={<SkeletonView />}>
+            <MainApp onLogout={handleLogout} />
+          </Suspense>
         </ActivePortfolioProvider>
       </ThemeProvider>
     </AppErrorBoundary>
