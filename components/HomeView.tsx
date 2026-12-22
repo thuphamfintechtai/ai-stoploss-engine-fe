@@ -100,13 +100,13 @@ export const HomeView: React.FC<Props> = ({ onNavigate, totalBalance, riskUsed, 
       });
       setIndexData((prev) => ({ ...prev, ...next }));
       if (!fromCache) recordSuccess(); // Circuit breaker: record success only on fresh fetch
-      if (stale) setError('Du lieu chi so co the khong cap nhat'); // Warn user about stale data
+      if (stale) setError('Dữ liệu chỉ số có thể chưa cập nhật'); // Warn user about stale data
     } catch (e: any) {
       const status = e?.response?.status;
       if (status >= 500) {
         recordFailure(e?.message ?? 'VPBS API error');
       }
-      setError(e?.message ?? 'Khong tai duoc du lieu chi so');
+      setError(e?.message ?? 'Không tải được dữ liệu chỉ số');
     } finally {
       setLoading(false);
     }

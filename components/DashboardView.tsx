@@ -535,7 +535,7 @@ export const DashboardView: React.FC<Props> = ({
   const regimeLabel = marketRegime?.regime === 'BULL' ? 'Tăng trưởng'
     : marketRegime?.regime === 'BEAR' ? 'Suy giảm'
     : marketRegime?.regime === 'VOLATILE' ? 'Biến động'
-    : 'Đi ngang';
+    : marketRegime?.regime ? 'Đi ngang' : 'Chưa có dữ liệu';
 
   const regimeColor = marketRegime?.regime === 'BULL' ? 'var(--color-positive)'
     : marketRegime?.regime === 'BEAR' ? 'var(--color-negative)'
@@ -590,7 +590,7 @@ export const DashboardView: React.FC<Props> = ({
           accentColor="var(--color-accent)"
         />
         <StatCard
-          label="Lãi/Lỗ hôm nay"
+          label="Lãi/Lỗ chưa chốt"
           value={totalPnl !== 0 ? `${totalPnl >= 0 ? '+' : ''}${formatNumberVI(totalPnl)}đ` : '0đ'}
           subValue={totalPnl !== 0 ? `${totalPnl >= 0 ? '+' : ''}${totalPnlPct.toFixed(2)}%` : 'Chưa có biến động'}
           icon={totalPnl >= 0 ? Icons.trendUp : Icons.trendDown}

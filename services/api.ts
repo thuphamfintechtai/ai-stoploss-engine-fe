@@ -826,8 +826,12 @@ export interface RealOrder {
   exchange: string;
   side: 'BUY' | 'SELL';
   quantity: number;
-  filled_price: number;
-  filled_date: string;
+  /** Giá đã nhập khi ghi lệnh (VND) */
+  limit_price: number | string | null;
+  /** Giá khớp thật, có sau khi xác nhận khớp lệnh chờ (VND) */
+  avg_fill_price?: number | string | null;
+  /** Ngày khớp */
+  actual_filled_at?: string | null;
   /** @deprecated Legacy alias — prefer fee_vnd (WARNING 5) */
   fee?: number;
   /** WARNING 5: source-of-truth phí từ BE (Order.fee_vnd NUMERIC). FE hiển thị "Phí". */

@@ -84,7 +84,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ portfoli
                   <th className="text-left px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-[var(--color-text-dim)]">Loại</th>
                   <th className="text-left px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-[var(--color-text-dim)]">Mã CK</th>
                   <th className="text-left px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-[var(--color-text-dim)]">Sàn</th>
-                  <th className="text-right px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-[var(--color-text-dim)]">SL</th>
+                  <th className="text-right px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-[var(--color-text-dim)]">Số lượng</th>
                   <th className="text-right px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-[var(--color-text-dim)]">Giá</th>
                   <th className="text-right px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-[var(--color-text-dim)]">Tổng GT</th>
                   <th className="text-right px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-[var(--color-text-dim)]">Phí</th>
@@ -93,8 +93,10 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ portfoli
               <tbody>
                 {orders.map((order) => {
                   const isBuy = order.side === 'BUY';
+                  // API trả avg_fill_price (giá khớp thật) hoặc limit_price (giá đã nhập).
+                  const price = Number(order.avg_fill_price ?? order.limit_price);
                   // MAP-05 integer VND math
-                  const totalValue = Math.round(Number(order.quantity) * Number(order.filled_price));
+                  const totalValue = Math.round(Number(order.quantity) * price);
 
                   // WARNING 5: ưu tiên fee_vnd từ BE (source-of-truth), fallback compute với label "ước tính"
                   const feeFromBE =
@@ -123,7 +125,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ portfoli
                       className="border-b border-[var(--color-divider)] hover:bg-[var(--color-panel-hover)] transition-colors"
                     >
                       <td className="px-3 py-2.5 text-[var(--color-text-muted)]">
-                        {formatDate(order.filled_date || order.created_at)}
+                        {formatDate(order.actual_filled_at || order.created_at)}
                       </td>
                       <td className="px-3 py-2.5">
                         <span
@@ -144,7 +146,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({ portfoli
                         {Number(order.quantity).toLocaleString()}
                       </td>
                       <td className="px-3 py-2.5 text-right font-mono text-[var(--color-text-muted)]">
-                        {formatVND(Number(order.filled_price))}
+                        {formatVND(price)}
                       </td>
                       <td className="px-3 py-2.5 text-right font-mono text-[var(--color-text-muted)]">
                         {formatVND(totalValue)}

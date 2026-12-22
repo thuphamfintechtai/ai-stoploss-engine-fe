@@ -1238,7 +1238,7 @@ export const WatchlistView: React.FC<Props> = ({ onNavigate, onOpenTrading }) =>
                         : 'bg-panel border-border-standard text-text-muted hover:border-accent/50'
                     }`}
                   >
-                    {cond === 'ABOVE' ? '▲ Vượt lên' : cond === 'BELOW' ? '▼ Xuống dưới' : cond === 'PERCENT_UP' ? 'MẠNH Tăng %' : 'CẢNH BÁO Giảm %'}
+                    {cond === 'ABOVE' ? '▲ Vượt lên' : cond === 'BELOW' ? '▼ Xuống dưới' : cond === 'PERCENT_UP' ? 'Tăng %' : 'Giảm %'}
                   </button>
                 ))}
               </div>
